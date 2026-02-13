@@ -1,0 +1,135 @@
+-- Gravity Hub MAX SAFE+
+local Player = game.Players.LocalPlayer
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local ScreenGui = Instance.new("ScreenGui", Player.PlayerGui)
+ScreenGui.Name = "GravityHubMax"
+
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 650, 0, 420)
+Main.Position = UDim2.new(0.5, -325, 0.5, -210)
+Main.BackgroundColor3 = Color3.fromRGB(15,15,15)
+Main.Active = true
+Main.Draggable = true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0,20)
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1,0,0,40)
+Title.BackgroundTransparency = 1
+Title.Text = "🌌 Gravity Hub MAX SAFE+"
+Title.TextColor3 = Color3.new(1,1,1)
+Title.TextScaled = true
+
+local Tabs = Instance.new("Frame", Main)
+Tabs.Size = UDim2.new(0,180,1,-40)
+Tabs.Position = UDim2.new(0,0,0,40)
+Tabs.BackgroundColor3 = Color3.fromRGB(30,30,30)
+
+local Content = Instance.new("Frame", Main)
+Content.Size = UDim2.new(1,-180,1,-40)
+Content.Position = UDim2.new(0,180,0,40)
+Content.BackgroundTransparency = 1
+
+local function CreateTab(name)
+	local Button = Instance.new("TextButton", Tabs)
+	Button.Size = UDim2.new(1,0,0,45)
+	Button.Text = name
+	Button.BackgroundColor3 = Color3.fromRGB(45,45,45)
+	Button.TextColor3 = Color3.new(1,1,1)
+
+	local Page = Instance.new("Frame", Content)
+	Page.Size = UDim2.new(1,0,1,0)
+	Page.Visible = false
+	Page.BackgroundTransparency = 1
+
+	Button.MouseButton1Click:Connect(function()
+		for _,v in pairs(Content:GetChildren()) do
+			if v:IsA("Frame") then
+				v.Visible = false
+			end
+		end
+		Page.Visible = true
+	end)
+
+	return Page
+end
+
+local WorldTab = CreateTab("World")
+WorldTab.Visible = true
+
+local function CreateToggle(parent,text,y,callback)
+	local toggle = Instance.new("TextButton", parent)
+	toggle.Size = UDim2.new(0,250,0,40)
+	toggle.Position = UDim2.new(0,30,0,y)
+	toggle.Text = text.." : OFF"
+	toggle.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	toggle.TextColor3 = Color3.new(1,1,1)
+	local state = false
+
+	toggle.MouseButton1Click:Connect(function()
+		state = not state
+		toggle.Text = text.." : "..(state and "ON" or "OFF")
+		toggle.BackgroundColor3 = state and Color3.fromRGB(0,170,255) or Color3.fromRGB(60,60,60)
+		callback(state)
+	end)
+end
+
+--------------------------------------------------
+-- 🌊 WALK ON WATER (SAFE IMPLEMENTATION)
+--------------------------------------------------
+
+local waterPlatform
+local walkOnWaterEnabled = false
+
+CreateToggle(WorldTab,"Walk On Water",30,function(state)
+	walkOnWaterEnabled = state
+	
+	if state then
+		waterPlatform = Instance.new("Part")
+		waterPlatform.Size = Vector3.new(10,1,10)
+		waterPlatform.Anchored = true
+		waterPlatform.Transparency = 0.5
+		waterPlatform.Color = Color3.fromRGB(0,170,255)
+		waterPlatform.Name = "WaterPlatform"
+		waterPlatform.Parent = workspace
+		
+		RunService.RenderStepped:Connect(function()
+			if walkOnWaterEnabled and Player.Character then
+				local hrp = Player.Character:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					waterPlatform.Position = Vector3.new(
+						hrp.Position.X,
+						hrp.Position.Y - 3,
+						hrp.Position.Z
+					)
+				end
+			end
+		end)
+	else
+		if waterPlatform then
+			waterPlatform:Destroy()
+			waterPlatform = nil
+		end
+	end
+end)
+
+--------------------------------------------------
+-- 🌫 REMOVE FOG (SAFE)
+--------------------------------------------------
+
+local originalFogEnd = Lighting.FogEnd
+local originalFogStart = Lighting.FogStart
+
+CreateToggle(WorldTab,"Remove Fog",100,function(state)
+	if state then
+		Lighting.FogStart = 0
+		Lighting.FogEnd = 100000
+	else
+		Lighting.FogStart = originalFogStart
+		Lighting.FogEnd = originalFogEnd
+	end
+end)
+
+print("Gravity Hub MAX SAFE+ Loaded!")
